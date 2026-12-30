@@ -775,13 +775,23 @@ function load(){
   migrate();
 }
 function blankDB(){
-  return { v:1, settings:{ name:'My B&B', tagline:'', phone:'', email:'', address:'', gstin:'', currency:'₹',
+  return { v:1, cleanV:1, settings:{ name:'My B&B', tagline:'', phone:'', email:'', address:'', gstin:'', currency:'₹',
       checkIn:'13:00', checkOut:'11:00', taxOn:false, taxRate:12, taxLabel:'GST', billPrefix:'INV-', nextBill:1, nextBk:1,
       footer:'Thank you for staying with us!', waCode:'91', mapLink:'',
       wifiName:'', wifiPass:'', houseRules:'', upiId:'', reviewLink:'', ownerPhone:'', otaCommission:18, pin:'', tpl:{} },
     rooms:[], extras:[], packages:[], specials:[], guests:[], bookings:[], expenses:[], msgLog:{} };
 }
 function migrate(){
+  /* one-time clean-up: remove the old sample guests, bookings and expenses saved by earlier versions (ids g1, b1, e1…); anything the user added stays */
+  if(!DB.cleanV){
+    var S=/^[gbe]\d{1,2}$/;
+    DB.bookings=(DB.bookings||[]).filter(function(x){ return !S.test(x.id); });
+    DB.guests=(DB.guests||[]).filter(function(x){ return !S.test(x.id); });
+    DB.expenses=(DB.expenses||[]).filter(function(x){ return !S.test(x.id); });
+    DB.msgLog={}; delete DB.demo;
+    if(!DB.bookings.length){ DB.settings.nextBk=1; DB.settings.nextBill=1; (DB.rooms||[]).forEach(function(r){ r.hk='clean'; }); }
+    DB.cleanV=1; setTimeout(save,0);
+  }
   var b=blankDB();
   for(var k in b) if(DB[k]===undefined) DB[k]=b[k];
   for(var s in b.settings) if(DB.settings[s]===undefined) DB.settings[s]=b.settings[s];
