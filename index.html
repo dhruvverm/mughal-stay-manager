@@ -895,7 +895,7 @@ function refresh(){ var st=$('view').scrollTop; go(VIEW); $('view').scrollTop=st
 /* ---- 2-seed.js ---- */
 function localStamp(d){ function z(n){return ('0'+n).slice(-2);} return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())+':00'; }
 /* ===== Demo data for Mughal Hospitality (dates move with today, so the demo always looks live) ===== */
-function seed(){
+function seed(withSample){
   var D=blankDB(), T=todayS();
   D.settings.name='Mughal Hospitality';
   D.settings.tagline='Boutique Bed & Breakfast · Hauz Khas Village';
@@ -1021,6 +1021,8 @@ function seed(){
   D.msgLog={'welcome:b18':T};
   D.expenses=ex.map(function(e,i){ return {id:'e'+(i+1), date:addDays(T,e[2]), cat:e[0], amt:e[1], mode:i%2?'UPI':'Cash', note:''}; });
   D.demo=true;
+  /* first open starts clean: Mughal rooms, prices, add-ons and settings only — no sample guests or bookings */
+  if(!withSample){ D.bookings=[]; D.guests=[]; D.expenses=[]; D.msgLog={}; D.settings.nextBill=1; D.settings.nextBk=1; D.rooms.forEach(function(r){ r.hk='clean'; }); delete D.demo; }
   return D;
 }
 function pad4(n){ return ('000'+n).slice(-4); }
@@ -1749,7 +1751,7 @@ V.settings=function(el){
     '<div class="row mt"><button class="btn p" onclick="saveSettings()">Save settings</button></div>'+
     '<div class="card mt"><h3>💾 Backup</h3><p class="small mut" style="margin-bottom:12px">Everything is saved on this device. Download a backup every week and keep it on Google Drive or a pen drive.</p>'+
     '<div class="row"><button class="btn" onclick="backup()">⬇ Download backup</button><label class="btn">⬆ Restore backup<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label>'+
-    '<span class="grow"></span><button class="btn bad" onclick="resetDemo()">Reload demo data</button><button class="btn bad" onclick="wipeAll()">Start fresh (empty)</button></div></div>';
+    '<span class="grow"></span><button class="btn bad" onclick="resetDemo()">Load sample data</button><button class="btn bad" onclick="wipeAll()">Start fresh (empty)</button></div></div>';
 };
 function saveSettings(){
   var S=DB.settings, el=$('view');
@@ -1765,7 +1767,7 @@ function restore(inp){
     catch(e){ toast('That file is not a valid backup'); } };
   rd.readAsText(f); inp.value='';
 }
-function resetDemo(){ confirmBox('Replace all data with the demo bookings?', function(){ DB=seed(); save(); applyBrand(); go('dash'); toast('Demo data loaded'); }, 'Load demo'); }
+function resetDemo(){ confirmBox('Replace all data with sample bookings? Your own bookings will be removed.', function(){ DB=seed(true); save(); applyBrand(); go('dash'); toast('Demo data loaded'); }, 'Load demo'); }
 function wipeAll(){ confirmBox('Delete all bookings, guests and expenses and start empty? Rooms, add-ons and settings are kept. Download a backup first if you need it.', function(){
   DB.bookings=[]; DB.guests=[]; DB.expenses=[]; DB.msgLog={}; delete DB.demo; DB.settings.nextBill=1; DB.settings.nextBk=1; DB.rooms.forEach(function(r){ r.hk='clean'; }); save(); go('dash'); toast('Started fresh'); }, 'Delete & start fresh'); }
 
@@ -2412,7 +2414,7 @@ function addLicence(){ App.license.activate($('licNew').value).then(function(r){
 var _dashDemo=V.dash;
 V.dash=function(el){ _dashDemo(el); if(DB.demo) el.insertAdjacentHTML('afterbegin','<div class="demoBar">You are looking at sample data. <a href="#" onclick="go(\'settings\');return false">Remove it in Settings</a> when you are ready to start.</div>'); };
 /* online demo: one quiet line under the page title */
-if(window.WEB_DEMO){ var _goDemo=go; go=function(v){ _goDemo(v); var vw=$('view'); if(vw && !vw.querySelector('.webDemo') && !(VIEW==='dash' && DB.demo)) vw.insertAdjacentHTML('afterbegin','<div class="webDemo">Online demo with sample data. Changes are saved only in this browser.</div>'); }; }
+if(window.WEB_DEMO){ var _goDemo=go; go=function(v){ _goDemo(v); var vw=$('view'); if(vw && !vw.querySelector('.webDemo') && !(VIEW==='dash' && DB.demo)) vw.insertAdjacentHTML('afterbegin','<div class="webDemo">Online demo. Everything you enter is saved only in this browser.</div>'); }; }
 
 /* ---- 9-boot.js ---- */
 /* ===== start (after the licence check) ===== */
